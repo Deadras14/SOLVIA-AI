@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --solvia-dark: #101014;
+  --solvia-dark-surface: #1b1b22;
+  --solvia-accent: #b6f184;
+  --solvia-accent-hover: #a5e66f;
+  --solvia-warm-white: #fafaf7;
+  --solvia-secondary: #777780;
+  --solvia-border: #e8e8e3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  background-color: var(--solvia-warm-white);
+  color: var(--solvia-dark);
+}
+
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Restrained editorial motion with reduced-motion respect */
+@keyframes solvia-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: solvia-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

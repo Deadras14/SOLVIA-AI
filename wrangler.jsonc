@@ -1,0 +1,238 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "solvia-ai",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-05-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "APP_NAME": "SOLVIA AI",
+    "APP_ENV": "development",
+    "APP_URL": "http://localhost:5173",
+    "DEFAULT_TIMEZONE": "Asia/Manila",
+    "DEFAULT_CURRENCY": "PHP",
+    "DEMO_MODE": "true",
+    "AI_MODE": "mock",
+    "AI_PROVIDER": "demo",
+    "AI_CHAT_MODEL": "@cf/zai-org/glm-4.7-flash",
+    "AI_SECONDARY_MODEL": "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+    "AI_MODEL": "@cf/zai-org/glm-4.7-flash",
+    "AI_MAX_OUTPUT_TOKENS": "800",
+    "AI_MAX_HISTORY_MESSAGES": "12",
+    "AI_MAX_TOOL_CALLS": "3",
+    "AI_DAILY_REQUEST_LIMIT": "10",
+    "DOCUMENT_AI_MODE": "mock",
+    "DOCUMENT_AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    "DOCUMENT_SECONDARY_MODEL": "@cf/moondream/moondream3.1-9B-A2B",
+    "DOCUMENT_MAX_PAGES": "10",
+    "DOCUMENT_MAX_FILE_SIZE_MB": "10",
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "solvia-ai-dev",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "solvia-documents-dev"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SOLVIA_CACHE",
+      "id": "00000000000000000000000000000001"
+    }
+  ],
+  // Note: Workers AI (`ai` binding) requires `wrangler login` for remote GPU inference.
+  // Top-level local dev runs offline with Demo AI; staging, production, and remote_ai bind `AI`.
+  // Phase 4: cron trigger for reminder scheduling (every minute) and queue
+  // consumer routing for both documents and personal reminder deliveries.
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "SOLVIA_DOCUMENT_QUEUE",
+        "queue": "solvia-document-processing-dev"
+      },
+      {
+        "binding": "SOLVIA_REMINDER_QUEUE",
+        "queue": "solvia-reminder-delivery-dev"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "solvia-document-processing-dev",
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "retry_delay": 30,
+        "dead_letter_queue": "solvia-document-processing-dlq-dev"
+      },
+      {
+        "queue": "solvia-reminder-delivery-dev",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "retry_delay": 30,
+        "dead_letter_queue": "solvia-reminder-delivery-dlq-dev"
+      }
+    ]
+  },
+  "env": {
+    "staging": {
+      "name": "solvia-ai-staging",
+      "vars": {
+        "APP_NAME": "SOLVIA AI",
+        "APP_ENV": "staging",
+        "APP_URL": "https://solvia-ai-staging.workers.dev",
+        "DEFAULT_TIMEZONE": "Asia/Manila",
+        "DEFAULT_CURRENCY": "PHP",
+        "DEMO_MODE": "false",
+        "AI_MODE": "live",
+        "AI_PROVIDER": "workers_ai",
+        "AI_CHAT_MODEL": "@cf/zai-org/glm-4.7-flash",
+        "AI_SECONDARY_MODEL": "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+        "AI_MODEL": "@cf/zai-org/glm-4.7-flash",
+        "AI_MAX_OUTPUT_TOKENS": "800",
+        "AI_MAX_HISTORY_MESSAGES": "12",
+        "AI_MAX_TOOL_CALLS": "3",
+        "AI_DAILY_REQUEST_LIMIT": "100"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "solvia-ai-staging",
+          "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2",
+          "bucket_name": "solvia-documents-staging"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "SOLVIA_CACHE",
+          "id": "REPLACE_WITH_STAGING_KV_ID"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "triggers": {
+        "crons": ["* * * * *"]
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "SOLVIA_DOCUMENT_QUEUE",
+            "queue": "solvia-document-queue-staging"
+          },
+          {
+            "binding": "SOLVIA_REMINDER_QUEUE",
+            "queue": "solvia-reminder-delivery-staging"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "solvia-document-queue-staging",
+            "max_batch_size": 10,
+            "max_batch_timeout": 10
+          },
+          {
+            "queue": "solvia-reminder-delivery-staging",
+            "max_batch_size": 10,
+            "max_batch_timeout": 10
+          }
+        ]
+      }
+    },
+    "production": {
+      "name": "solvia-ai-production",
+      "vars": {
+        "APP_NAME": "SOLVIA AI",
+        "APP_ENV": "production",
+        "APP_URL": "https://app.solvia.ai",
+        "DEFAULT_TIMEZONE": "Asia/Manila",
+        "DEFAULT_CURRENCY": "PHP",
+        "DEMO_MODE": "false",
+        "AI_MODE": "live",
+        "AI_PROVIDER": "workers_ai",
+        "AI_CHAT_MODEL": "@cf/zai-org/glm-4.7-flash",
+        "AI_SECONDARY_MODEL": "@cf/aisingapore/gemma-sea-lion-v4-27b-it",
+        "AI_MODEL": "@cf/zai-org/glm-4.7-flash",
+        "AI_MAX_OUTPUT_TOKENS": "800",
+        "AI_MAX_HISTORY_MESSAGES": "12",
+        "AI_MAX_TOOL_CALLS": "3",
+        "AI_DAILY_REQUEST_LIMIT": "100"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "solvia-ai-production",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2",
+          "bucket_name": "solvia-documents-production"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "SOLVIA_CACHE",
+          "id": "REPLACE_WITH_PRODUCTION_KV_ID"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "triggers": {
+        "crons": ["* * * * *"]
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "SOLVIA_DOCUMENT_QUEUE",
+            "queue": "solvia-document-queue-production"
+          },
+          {
+            "binding": "SOLVIA_REMINDER_QUEUE",
+            "queue": "solvia-reminder-delivery-production"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "solvia-document-queue-production",
+            "max_batch_size": 10,
+            "max_batch_timeout": 10
+          },
+          {
+            "queue": "solvia-reminder-delivery-production",
+            "max_batch_size": 10,
+            "max_batch_timeout": 10
+          }
+        ]
+      }
+    }
+  }
+}

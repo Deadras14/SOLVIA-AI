@@ -1,0 +1,24 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Build outputs
+/dist
+/coverage
+
+# Wrangler local state & secrets
+/.wrangler
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Misc
+.DS_Store
+*.pem
+*.tsbuildinfo

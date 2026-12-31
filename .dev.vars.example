@@ -1,0 +1,12 @@
+# ==============================================================================
+# Cloudflare Worker Local Secrets (.dev.vars — NEVER commit real secrets)
+# Copy this file to .dev.vars for local `npm run dev` with Wrangler/Vite.
+# For staging/production, use: `npx wrangler secret put BETTER_AUTH_SECRET`
+# ==============================================================================
+
+BETTER_AUTH_SECRET="replace-with-random-32-plus-char-secret-for-local-dev"
+TURNSTILE_SECRET_KEY="1x0000000000000000000000000000000AA"
+
+# Optional: Only needed if switching AI_PROVIDER to an external OpenAI-compatible API
+EXTERNAL_AI_API_KEY=""
+EXTERNAL_AI_BASE_URL=""
