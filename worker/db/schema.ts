@@ -1380,6 +1380,266 @@ export const billingAuditLogs = sqliteTable("billing_audit_logs", {
   createdAt: text("created_at").notNull(),
 });
 
+// =============================================================================
+// Phase 10 — Pilot Launch, Beta Invitations, Feedback, Votes, Analytics & Releases
+// =============================================================================
+
+export const betaInvitations = sqliteTable("beta_invitations", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  status: text("status").notNull().default("pending"),
+  expiresAt: text("expires_at").notNull(),
+  redeemedBy: text("redeemed_by").references(() => profiles.id, { onDelete: "set null" }),
+  redeemedAt: text("redeemed_at"),
+  createdBy: text("created_by").references(() => profiles.id, { onDelete: "set null" }),
+  createdAt: text("created_at").notNull(),
+});
+
+export const betaParticipants = sqliteTable("beta_participants", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("active"),
+  joinedAt: text("joined_at").notNull(),
+  removedAt: text("removed_at"),
+});
+
+export const userProductTours = sqliteTable(
+  "user_product_tours",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    tourName: text("tour_name").notNull(),
+    completed: integer("completed", { mode: "boolean" }).notNull().default(false),
+    completedAt: text("completed_at"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("uq_user_tour").on(table.userId, table.tourName)]
+);
+
+export const userFeedback = sqliteTable("user_feedback", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  category: text("category").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  pageOrFeature: text("page_or_feature"),
+  reproSteps: text("repro_steps"),
+  expectedBehavior: text("expected_behavior"),
+  actualBehavior: text("actual_behavior"),
+  appVersion: text("app_version"),
+  requestId: text("request_id"),
+  status: text("status").notNull().default("submitted"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const featureRequests = sqliteTable("feature_requests", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  category: text("category").notNull().default("general"),
+  status: text("status").notNull().default("under_consideration"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const featureRequestVotes = sqliteTable(
+  "feature_request_votes",
+  {
+    id: text("id").primaryKey(),
+    requestId: text("request_id")
+      .notNull()
+      .references(() => featureRequests.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("uq_feat_vote").on(table.requestId, table.userId)]
+);
+
+export const productAnalyticsEvents = sqliteTable("product_analytics_events", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => profiles.id, { onDelete: "set null" }),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  eventName: text("event_name").notNull(),
+  propertiesJson: text("properties_json").notNull().default("{}"),
+  sessionIdentifier: text("session_identifier"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const applicationReleases = sqliteTable("application_releases", {
+  id: text("id").primaryKey(),
+  version: text("version").notNull().unique(),
+  title: text("title").notNull(),
+  releaseNotes: text("release_notes").notNull(),
+  environment: text("environment").notNull().default("development"),
+  publishedAt: text("published_at").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const inAppAnnouncements = sqliteTable("in_app_announcements", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  targetAudience: text("target_audience").notNull().default("all_beta"),
+  status: text("status").notNull().default("draft"),
+  publishedAt: text("published_at"),
+  createdBy: text("created_by").references(() => profiles.id, { onDelete: "set null" }),
+  createdAt: text("created_at").notNull(),
+});
+
+// =============================================================================
+// Phase 11 — Global Expansion, Localization, Referrals, Support & Blog CMS
+// =============================================================================
+
+export const countryConfigurations = sqliteTable("country_configurations", {
+  id: text("id").primaryKey(),
+  countryCode: text("country_code").notNull().unique(),
+  countryName: text("country_name").notNull(),
+  defaultLanguage: text("default_language").notNull().default("en"),
+  defaultCurrency: text("default_currency").notNull().default("PHP"),
+  defaultTimezone: text("default_timezone").notNull().default("Asia/Manila"),
+  supportedLanguagesJson: text("supported_languages_json").notNull().default('["en"]'),
+  supportedCurrenciesJson: text("supported_currencies_json").notNull().default('["PHP"]'),
+  paymentMethodsJson: text("payment_methods_json").notNull().default("[]"),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(false),
+});
+
+export const localizedPricing = sqliteTable("localized_pricing", {
+  id: text("id").primaryKey(),
+  planId: text("plan_id")
+    .notNull()
+    .references(() => subscriptionPlans.id, { onDelete: "cascade" }),
+  countryCode: text("country_code").notNull(),
+  currency: text("currency").notNull(),
+  priceMinor: integer("price_minor").notNull(),
+  billingInterval: text("billing_interval").notNull().default("monthly"),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+});
+
+export const userLocalePreferences = sqliteTable("user_locale_preferences", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  countryCode: text("country_code").notNull().default("PH"),
+  language: text("language").notNull().default("en"),
+  currency: text("currency").notNull().default("PHP"),
+  timezone: text("timezone").notNull().default("Asia/Manila"),
+  dateFormat: text("date_format").notNull().default("YYYY-MM-DD"),
+  numberFormat: text("number_format").notNull().default("en-PH"),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const referralCodes = sqliteTable("referral_codes", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .unique()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  referralCode: text("referral_code").notNull().unique(),
+  status: text("status").notNull().default("active"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const referrals = sqliteTable("referrals", {
+  id: text("id").primaryKey(),
+  referralCodeId: text("referral_code_id")
+    .notNull()
+    .references(() => referralCodes.id, { onDelete: "cascade" }),
+  referredUserId: text("referred_user_id")
+    .notNull()
+    .unique()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("attributed"),
+  attributedAt: text("attributed_at").notNull(),
+  qualifiedAt: text("qualified_at"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const referralRewards = sqliteTable("referral_rewards", {
+  id: text("id").primaryKey(),
+  referralId: text("referral_id")
+    .notNull()
+    .references(() => referrals.id, { onDelete: "cascade" }),
+  rewardType: text("reward_type").notNull(),
+  rewardValueJson: text("reward_value_json").notNull().default("{}"),
+  status: text("status").notNull().default("pending"),
+  approvedBy: text("approved_by").references(() => profiles.id, { onDelete: "set null" }),
+  approvedAt: text("approved_at"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const marketingConsents = sqliteTable(
+  "marketing_consents",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    consentStatus: text("consent_status").notNull().default("opted_out"),
+    consentSource: text("consent_source").notNull().default("settings"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("uq_mkt_consent").on(table.userId, table.channel)]
+);
+
+export const supportTickets = sqliteTable("support_tickets", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  subject: text("subject").notNull(),
+  description: text("description").notNull(),
+  priority: text("priority").notNull().default("medium"),
+  status: text("status").notNull().default("open"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const supportTicketMessages = sqliteTable("support_ticket_messages", {
+  id: text("id").primaryKey(),
+  ticketId: text("ticket_id")
+    .notNull()
+    .references(() => supportTickets.id, { onDelete: "cascade" }),
+  senderId: text("sender_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  message: text("message").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const blogArticles = sqliteTable("blog_articles", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  slug: text("slug").notNull().unique(),
+  summary: text("summary").notNull(),
+  content: text("content").notNull(),
+  language: text("language").notNull().default("en"),
+  category: text("category").notNull().default("guides"),
+  status: text("status").notNull().default("draft"),
+  authorId: text("author_id").references(() => profiles.id, { onDelete: "set null" }),
+  publishedAt: text("published_at"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
 export const schema = {
   user,
   session,
@@ -1449,6 +1709,25 @@ export const schema = {
   subscriptionUsage,
   billingInvoices,
   billingAuditLogs,
+  betaInvitations,
+  betaParticipants,
+  userProductTours,
+  userFeedback,
+  featureRequests,
+  featureRequestVotes,
+  productAnalyticsEvents,
+  applicationReleases,
+  inAppAnnouncements,
+  countryConfigurations,
+  localizedPricing,
+  userLocalePreferences,
+  referralCodes,
+  referrals,
+  referralRewards,
+  marketingConsents,
+  supportTickets,
+  supportTicketMessages,
+  blogArticles,
   products,
   inventoryMovements,
   customers,

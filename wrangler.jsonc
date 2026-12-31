@@ -99,7 +99,7 @@
       "vars": {
         "APP_NAME": "SOLVIA AI",
         "APP_ENV": "staging",
-        "APP_URL": "https://solvia-ai-staging.workers.dev",
+        "APP_URL": "https://solvia-ai-staging.solvia-ai-ph.workers.dev",
         "DEFAULT_TIMEZONE": "Asia/Manila",
         "DEFAULT_CURRENCY": "PHP",
         "DEMO_MODE": "false",
@@ -111,13 +111,18 @@
         "AI_MAX_OUTPUT_TOKENS": "800",
         "AI_MAX_HISTORY_MESSAGES": "12",
         "AI_MAX_TOOL_CALLS": "3",
-        "AI_DAILY_REQUEST_LIMIT": "100"
+        "AI_DAILY_REQUEST_LIMIT": "100",
+        "DOCUMENT_AI_MODE": "live",
+        "DOCUMENT_AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+        "DOCUMENT_SECONDARY_MODEL": "@cf/moondream/moondream3.1-9B-A2B",
+        "DOCUMENT_MAX_PAGES": "10",
+        "DOCUMENT_MAX_FILE_SIZE_MB": "10"
       },
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "solvia-ai-staging",
-          "database_id": "REPLACE_WITH_STAGING_D1_DATABASE_ID",
+          "database_id": "dc357dca-5869-4af9-af60-7743370a17e7",
           "migrations_dir": "migrations"
         }
       ],
@@ -130,7 +135,7 @@
       "kv_namespaces": [
         {
           "binding": "SOLVIA_CACHE",
-          "id": "REPLACE_WITH_STAGING_KV_ID"
+          "id": "3ceae834c86145a2aa8493c5a5b7b69f"
         }
       ],
       "ai": {

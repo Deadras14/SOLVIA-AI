@@ -56,6 +56,9 @@ import AutomationsPage from "@/pages/app/AutomationsPage";
 import ApprovalsPage from "@/pages/app/ApprovalsPage";
 import ActivityCenterPage from "@/pages/app/ActivityCenterPage";
 import BillingPage from "@/pages/app/BillingPage";
+import BetaFeedbackPage from "@/pages/app/BetaFeedbackPage";
+import GlobalGrowthPage from "@/pages/app/GlobalGrowthPage";
+import BlogPage from "@/pages/BlogPage";
 
 export default function App() {
   return (
@@ -69,6 +72,7 @@ export default function App() {
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/blog" element={<BlogPage />} />
 
           {/* Authentication & Onboarding */}
           <Route path="/login" element={<LoginPage />} />
@@ -150,6 +154,28 @@ export default function App() {
             <Route path="billing/usage" element={<BillingPage initialTab="usage" />} />
             <Route path="billing/history" element={<BillingPage initialTab="history" />} />
             <Route path="admin/billing" element={<BillingPage initialTab="admin" />} />
+            {/* Phase 10: Pilot Beta, Feedback, Feature Voting, Releases & Analytics */}
+            <Route path="feedback" element={<BetaFeedbackPage initialTab="feedback" />} />
+            <Route path="feedback/new" element={<BetaFeedbackPage initialTab="feedback" />} />
+            <Route path="feedback/history" element={<BetaFeedbackPage initialTab="feedback" />} />
+            <Route path="whats-new" element={<BetaFeedbackPage initialTab="releases" />} />
+            <Route path="whats-new/:version" element={<BetaFeedbackPage initialTab="releases" />} />
+            <Route path="admin/beta" element={<BetaFeedbackPage initialTab="admin" />} />
+            <Route path="admin/beta/invitations" element={<BetaFeedbackPage initialTab="admin" />} />
+            <Route path="admin/beta/users" element={<BetaFeedbackPage initialTab="admin" />} />
+            <Route path="admin/beta/analytics" element={<BetaFeedbackPage initialTab="admin" />} />
+            <Route path="admin/beta/feedback" element={<BetaFeedbackPage initialTab="admin" />} />
+            <Route path="admin/analytics" element={<BetaFeedbackPage initialTab="admin" />} />
+            {/* Phase 11: Referrals, Support Center & Global Admin */}
+            <Route path="referrals" element={<GlobalGrowthPage initialTab="referrals" />} />
+            <Route path="referrals/history" element={<GlobalGrowthPage initialTab="referrals" />} />
+            <Route path="admin/referrals" element={<GlobalGrowthPage initialTab="global" />} />
+            <Route path="help" element={<GlobalGrowthPage initialTab="support" />} />
+            <Route path="help/articles" element={<GlobalGrowthPage initialTab="support" />} />
+            <Route path="help/contact" element={<GlobalGrowthPage initialTab="support" />} />
+            <Route path="support/tickets" element={<GlobalGrowthPage initialTab="support" />} />
+            <Route path="support/tickets/:id" element={<GlobalGrowthPage initialTab="support" />} />
+            <Route path="admin/global" element={<GlobalGrowthPage initialTab="global" />} />
           </Route>
 
           {/* Personal Desk routes that live outside the /app prefix */}

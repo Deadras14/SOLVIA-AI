@@ -26,6 +26,8 @@ import { businessRoutes } from "../src/server/business/routes";
 import { phase6Routes } from "../src/server/business/phase6-routes";
 import { phase7Routes } from "../src/server/automation/phase7-routes";
 import { phase8Routes } from "../src/server/billing/phase8-routes";
+import { phase10Routes } from "../src/server/beta/phase10-routes";
+import { phase11Routes } from "../src/server/global/phase11-routes";
 import { createBusinessTransaction } from "../src/server/business/transactions";
 import { insertExpense } from "../src/server/business/proposals";
 import { businessExpenses, businessProducts } from "./db/schema";
@@ -48,22 +50,50 @@ import { sanitizeFileName } from "../src/lib/security/sanitize";
 
 export const app = new Hono<{ Bindings: Env }>();
 
-// Security headers for all API responses
+// Security headers, request correlation ID, and structured observability logs
 app.use("/api/*", async (c, next) => {
+  const requestId = c.req.header("x-request-id") || crypto.randomUUID();
+  const startedAt = Date.now();
+  c.header("X-Request-Id", requestId);
   await next();
   c.header("X-Content-Type-Options", "nosniff");
   c.header("X-Frame-Options", "DENY");
   c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+
+  const durationMs = Date.now() - startedAt;
+  if (c.res.status >= 400 || c.env.APP_ENV === "production") {
+    console.log(
+      JSON.stringify({
+        event: "api.request",
+        requestId,
+        method: c.req.method,
+        path: new URL(c.req.url).pathname,
+        status: c.res.status,
+        durationMs,
+      })
+    );
+  }
 });
 
-// Global error handler for AuthorizationError & safe errors
+// Global error handler for AuthorizationError & safe errors (no stack leaks)
 app.onError((err, c) => {
+  const requestId = c.res.headers.get("X-Request-Id") || crypto.randomUUID();
   if (err instanceof AuthorizationError) {
-    return c.json({ error: err.message }, err.status);
+    return c.json({ error: err.message, requestId }, err.status);
   }
-  console.error("[solvia] Unhandled error:", err);
+  console.error(
+    JSON.stringify({
+      event: "api.unhandled_error",
+      requestId,
+      method: c.req.method,
+      path: new URL(c.req.url).pathname,
+      message: err instanceof Error ? err.message : "unknown_error",
+    })
+  );
   return c.json(
-    { error: "An internal error occurred. Please try again shortly." },
+    { error: "An internal error occurred. Please try again shortly.", requestId },
     500
   );
 });
@@ -124,6 +154,8 @@ app.all("/api/auth/*", async (c) => {
 // Mount /api/billing BEFORE phase1Routes so public /plans and HMAC-verified
 // /webhooks/paymongo are not intercepted by phase1's wildcard auth middleware.
 app.route("/api/billing", phase8Routes);
+app.route("/api/beta", phase10Routes);
+app.route("/api/global", phase11Routes);
 app.route("/api", phase1Routes);
 app.route("/api/assistant", assistantRoutes);
 app.route("/api/documents", documentRoutes);

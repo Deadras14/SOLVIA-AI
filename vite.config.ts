@@ -18,6 +18,17 @@ export default defineConfig({
       "@worker": path.resolve(__dirname, "./worker"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          "react-vendor": ["react", "react-dom", "react-router-dom"],
+          "ui-icons": ["lucide-react"],
+          validation: ["zod"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
   },

@@ -93,6 +93,9 @@ const SETTINGS_NAV: NavItem[] = [
   { href: "/app/settings/privacy", label: "Privacy", icon: Shield },
   { href: "/app/settings/usage", label: "Usage & Cloudflare", icon: Gauge },
   { href: "/app/billing", label: "Billing & Plans", icon: CreditCard },
+  { href: "/app/feedback", label: "Feedback & Beta", icon: Sparkles },
+  { href: "/app/referrals", label: "Referrals", icon: Layers },
+  { href: "/app/help", label: "Support Center", icon: Shield },
 ];
 
 export function AppShell() {
