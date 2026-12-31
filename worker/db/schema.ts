@@ -1250,6 +1250,136 @@ export const inAppNotifications = sqliteTable("in_app_notifications", {
   createdAt: text("created_at").notNull(),
 });
 
+// =============================================================================
+// Phase 8 — Subscriptions, Billing, Plans, Usage Metering & Webhooks
+// =============================================================================
+
+export const subscriptionPlans = sqliteTable("subscription_plans", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description").notNull(),
+  priceMinor: integer("price_minor").notNull().default(0),
+  currency: text("currency").notNull().default("PHP"),
+  billingInterval: text("billing_interval").notNull().default("monthly"),
+  featuresJson: text("features_json").notNull().default("[]"),
+  entitlementsJson: text("entitlements_json").notNull().default("{}"),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const userSubscriptions = sqliteTable("user_subscriptions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  planId: text("plan_id")
+    .notNull()
+    .references(() => subscriptionPlans.id, { onDelete: "restrict" }),
+  provider: text("provider").notNull().default("none"),
+  providerSubscriptionId: text("provider_subscription_id"),
+  status: text("status").notNull().default("free"),
+  currentPeriodStart: text("current_period_start").notNull(),
+  currentPeriodEnd: text("current_period_end"),
+  cancelAtPeriodEnd: integer("cancel_at_period_end", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const paymentCustomers = sqliteTable(
+  "payment_customers",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerCustomerId: text("provider_customer_id").notNull(),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("uq_pay_cust_user_prov").on(table.userId, table.provider)]
+);
+
+export const paymentTransactions = sqliteTable("payment_transactions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  subscriptionId: text("subscription_id").references(() => userSubscriptions.id, { onDelete: "set null" }),
+  planId: text("plan_id").references(() => subscriptionPlans.id, { onDelete: "set null" }),
+  provider: text("provider").notNull(),
+  providerPaymentId: text("provider_payment_id"),
+  providerCheckoutId: text("provider_checkout_id"),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: text("currency").notNull().default("PHP"),
+  status: text("status").notNull().default("pending"),
+  paymentMethod: text("payment_method"),
+  paidAt: text("paid_at"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const paymentWebhookEvents = sqliteTable(
+  "payment_webhook_events",
+  {
+    id: text("id").primaryKey(),
+    provider: text("provider").notNull(),
+    providerEventId: text("provider_event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    processingStatus: text("processing_status").notNull().default("received"),
+    payloadHash: text("payload_hash").notNull(),
+    errorMessage: text("error_message"),
+    receivedAt: text("received_at").notNull(),
+    processedAt: text("processed_at"),
+  },
+  (table) => [uniqueIndex("uq_pay_wh_event").on(table.provider, table.providerEventId)]
+);
+
+export const subscriptionUsage = sqliteTable("subscription_usage", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }),
+  subscriptionId: text("subscription_id").references(() => userSubscriptions.id, { onDelete: "set null" }),
+  usageType: text("usage_type").notNull(),
+  quantity: integer("quantity").notNull(),
+  idempotencyKey: text("idempotency_key"),
+  periodStart: text("period_start").notNull(),
+  periodEnd: text("period_end").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const billingInvoices = sqliteTable("billing_invoices", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  subscriptionId: text("subscription_id").references(() => userSubscriptions.id, { onDelete: "set null" }),
+  providerInvoiceId: text("provider_invoice_id"),
+  invoiceNumber: text("invoice_number").notNull().unique(),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: text("currency").notNull().default("PHP"),
+  status: text("status").notNull().default("open"),
+  issuedAt: text("issued_at").notNull(),
+  dueAt: text("due_at"),
+  paidAt: text("paid_at"),
+});
+
+export const billingAuditLogs = sqliteTable("billing_audit_logs", {
+  id: text("id").primaryKey(),
+  actorId: text("actor_id"),
+  userId: text("user_id"),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id"),
+  metadataJson: text("metadata_json").notNull().default("{}"),
+  createdAt: text("created_at").notNull(),
+});
+
 export const schema = {
   user,
   session,
@@ -1311,6 +1441,14 @@ export const schema = {
   automationSchedules,
   aiGeneratedReports,
   inAppNotifications,
+  subscriptionPlans,
+  userSubscriptions,
+  paymentCustomers,
+  paymentTransactions,
+  paymentWebhookEvents,
+  subscriptionUsage,
+  billingInvoices,
+  billingAuditLogs,
   products,
   inventoryMovements,
   customers,

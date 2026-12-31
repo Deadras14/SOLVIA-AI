@@ -25,6 +25,7 @@ import { personalRoutes } from "../src/server/personal/personal-routes";
 import { businessRoutes } from "../src/server/business/routes";
 import { phase6Routes } from "../src/server/business/phase6-routes";
 import { phase7Routes } from "../src/server/automation/phase7-routes";
+import { phase8Routes } from "../src/server/billing/phase8-routes";
 import { createBusinessTransaction } from "../src/server/business/transactions";
 import { insertExpense } from "../src/server/business/proposals";
 import { businessExpenses, businessProducts } from "./db/schema";
@@ -120,6 +121,9 @@ app.all("/api/auth/*", async (c) => {
 // =============================================================================
 // 3. Phase 1 Routes: Profile, Preferences, Onboarding, Workspaces & Switcher
 // =============================================================================
+// Mount /api/billing BEFORE phase1Routes so public /plans and HMAC-verified
+// /webhooks/paymongo are not intercepted by phase1's wildcard auth middleware.
+app.route("/api/billing", phase8Routes);
 app.route("/api", phase1Routes);
 app.route("/api/assistant", assistantRoutes);
 app.route("/api/documents", documentRoutes);

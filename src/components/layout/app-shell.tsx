@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3,
@@ -10,6 +10,7 @@ import {
   CheckSquare,
   ClipboardList,
   Coins,
+  CreditCard,
   FileText,
   Gauge,
   Layers,
@@ -91,6 +92,7 @@ const SETTINGS_NAV: NavItem[] = [
   { href: "/app/settings/security", label: "Security", icon: Lock },
   { href: "/app/settings/privacy", label: "Privacy", icon: Shield },
   { href: "/app/settings/usage", label: "Usage & Cloudflare", icon: Gauge },
+  { href: "/app/billing", label: "Billing & Plans", icon: CreditCard },
 ];
 
 export function AppShell() {
@@ -100,6 +102,28 @@ export function AppShell() {
     useWorkspace();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [liveNotifs, setLiveNotifs] = useState<Array<{ id: string; title: string; message: string; isRead: boolean }>>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!state.isAuthenticated || !activeWorkspace?.id) return;
+    let active = true;
+    fetch(`/api/automation/notifications?workspaceId=${encodeURIComponent(activeWorkspace.id)}`, {
+      credentials: "include",
+      headers: { "X-Solvia-Demo": "true", "X-Workspace-Id": activeWorkspace.id },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((raw) => {
+        const json = raw as { unreadCount?: number; notifications?: Array<{ id: string; title: string; message: string; isRead: boolean }> } | null;
+        if (!active || !json) return;
+        setUnreadCount(json.unreadCount ?? 0);
+        setLiveNotifs(json.notifications ?? []);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [state.isAuthenticated, activeWorkspace?.id]);
 
   if (!state.isAuthenticated) {
     return (
@@ -124,10 +148,7 @@ export function AppShell() {
     );
   }
 
-  const lowStockCount = state.products.filter(
-    (p) => p.quantity <= p.lowStockThreshold
-  ).length;
-  const openTasksCount = state.tasks.filter((t) => t.status !== "done").length;
+  // Notification counts now come from live D1 `/api/automation/notifications`.
 
   async function handleVerifiedWorkspaceSwitch(workspaceId: string) {
     // Verify membership on the backend before updating client workspace state
@@ -349,7 +370,7 @@ export function AppShell() {
                   aria-label="View notifications"
                 >
                   <Bell className="h-4 w-4" />
-                  {lowStockCount + openTasksCount > 0 && (
+                  {unreadCount > 0 && (
                     <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-blue-600" />
                   )}
                 </button>
@@ -357,7 +378,7 @@ export function AppShell() {
                   <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg">
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                        Notifications
+                        Notifications ({unreadCount})
                       </h4>
                       <button
                         type="button"
@@ -367,15 +388,25 @@ export function AppShell() {
                         Close
                       </button>
                     </div>
-                    <ul className="mt-3 space-y-2.5 text-xs text-slate-700">
-                      <li className="rounded-xl bg-slate-50 p-2.5">
-                        <strong>Personal Desk:</strong> {openTasksCount} open task(s) pending.
-                      </li>
-                      <li className="rounded-xl bg-amber-50 p-2.5 text-amber-900">
-                        <strong>Business Desk:</strong> {lowStockCount} inventory item(s) at or
-                        below low-stock threshold.
-                      </li>
-                    </ul>
+                    {liveNotifs.length === 0 ? (
+                      <p className="mt-3 text-xs text-slate-500">No notifications in this workspace yet.</p>
+                    ) : (
+                      <ul className="mt-3 space-y-2.5 text-xs text-slate-700">
+                        {liveNotifs.slice(0, 4).map((n) => (
+                          <li key={n.id} className="rounded-xl bg-slate-50 p-2.5">
+                            <strong>{n.title}</strong>
+                            <p className="mt-0.5 text-slate-500">{n.message}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <Link
+                      to="/app/activity"
+                      onClick={() => setNotifOpen(false)}
+                      className="mt-3 inline-block text-xs font-semibold text-blue-700 hover:underline"
+                    >
+                      Open Activity Center →
+                    </Link>
                   </div>
                 )}
               </div>

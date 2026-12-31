@@ -55,6 +55,7 @@ import AiInsightsHubPage from "@/pages/app/AiInsightsHubPage";
 import AutomationsPage from "@/pages/app/AutomationsPage";
 import ApprovalsPage from "@/pages/app/ApprovalsPage";
 import ActivityCenterPage from "@/pages/app/ActivityCenterPage";
+import BillingPage from "@/pages/app/BillingPage";
 
 export default function App() {
   return (
@@ -140,6 +141,15 @@ export default function App() {
             <Route path="approvals/:id" element={<ApprovalsPage />} />
             <Route path="activity" element={<ActivityCenterPage mode="activity" />} />
             <Route path="ai-settings" element={<ActivityCenterPage mode="settings" />} />
+            {/* Phase 8: Subscriptions, Billing, Usage & Admin */}
+            <Route path="billing" element={<BillingPage initialTab="plans" />} />
+            <Route path="billing/plans" element={<BillingPage initialTab="plans" />} />
+            <Route path="billing/subscription" element={<BillingPage initialTab="subscription" />} />
+            <Route path="billing/payment-methods" element={<BillingPage initialTab="subscription" />} />
+            <Route path="billing/invoices" element={<BillingPage initialTab="invoices" />} />
+            <Route path="billing/usage" element={<BillingPage initialTab="usage" />} />
+            <Route path="billing/history" element={<BillingPage initialTab="history" />} />
+            <Route path="admin/billing" element={<BillingPage initialTab="admin" />} />
           </Route>
 
           {/* Personal Desk routes that live outside the /app prefix */}
